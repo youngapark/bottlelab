@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Bottle Lab - Developed by Young</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #080914;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Ambient Glow Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Glassmorphism Containers */
+        .glass-panel {
+            background: rgba(18, 22, 41, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        /* Colorblind Friendly Liquid Colors (High Contrast & Clear Distinction) */
+        .color-red { background: #ff0033; box-shadow: 0 0 10px rgba(255, 0, 51, 0.7); }
+        .color-white { background: #ffffff; box-shadow: 0 0 12px rgba(255, 255, 255, 0.85); }
+        .color-yellow { background: #ffff00; box-shadow: 0 0 10px rgba(255, 255, 0, 0.7); }
+        .color-green { background: #00ff44; box-shadow: 0 0 10px rgba(0, 255, 68, 0.7); }
+        .color-cyan { background: #00f3ff; box-shadow: 0 0 10px rgba(0, 243, 255, 0.7); }
+        .color-blue { background: #0055ff; box-shadow: 0 0 10px rgba(0, 85, 255, 0.7); }
+        .color-pink { background: #ff66cc; box-shadow: 0 0 10px rgba(255, 102, 204, 0.7); }
+        .color-magenta { background: #ff00a0; box-shadow: 0 0 10px rgba(255, 0, 160, 0.7); }
+
+        /* Center Slender Flask Design (Capacity: 6) */
+        .center-flask-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.25s ease, filter 0.25s ease;
+        }
+
+        .center-flask-wrapper:hover {
+            transform: scale(1.03);
+            filter: drop-shadow(0 0 15px rgba(0, 243, 255, 0.4));
+        }
+
+        .center-flask-glass {
+            width: 72px;
+            height: 250px;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            border-top: 5px solid rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.15), 0 10px 25px rgba(0, 0, 0, 0.6);
+        }
+
+        .center-flask-glass::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 6px;
+            width: 8px;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Gauge Lines for Slender Flask */
+        .gauge-line {
+            position: absolute;
+            right: 4px;
+            width: 10px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.3);
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        /* Small Bottle Elements */
+        .bottle-wrapper {
+            position: relative;
+            width: 58px;
+            height: 160px;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .bottle-wrapper.selected {
+            transform: translateY(-22px) scale(1.08);
+            filter: drop-shadow(0 0 18px rgba(0, 243, 255, 0.8));
+        }
+
+        .bottle-glass {
+            width: 54px;
+            height: 135px;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top: 4px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.04);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column-reverse;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.1), 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .bottle-glass::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 4px;
+            width: 6px;
+            height: 100%;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Cork Cap */
+        .cork-cap {
+            width: 28px;
+            height: 14px;
+            background: linear-gradient(180deg, #b8860b, #8b5a2b);
+            border-radius: 3px 3px 1px 1px;
+            border: 1px solid #d4af37;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            transition: transform 0.4s ease, opacity 0.4s ease;
+            transform: translateY(-16px);
+            opacity: 0;
+            z-index: 20;
+        }
+
+        .cork-cap.locked {
+            transform: translateY(2px);
+            opacity: 1;
+        }
+
+        .bottle-neck {
+            width: 32px;
+            height: 10px;
+            border-left: 2px solid rgba(255, 255, 255, 0.35);
+            border-right: 2px solid rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.03);
+            margin-bottom: -2px;
+            z-index: 5;
+        }
+
+        /* Liquid Layers */
+        .liquid-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column-reverse;
+        }
+
+        .liquid-segment {
+            width: 100%;
+            height: 25%;
+            transition: height 0.3s ease, background 0.3s ease;
+            position: relative;
+        }
+
+        .liquid-segment::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Pouring Visual Stream */
+        #pourStreamVisual {
+            position: absolute;
+            width: 8px;
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            background: var(--stream-color, #00f3ff);
+            box-shadow: 0 0 12px var(--stream-color, #00f3ff);
+        }
+
+        /* Custom Neon Buttons */
+        .btn-neon {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.2), rgba(188, 19, 254, 0.2));
+            border: 1px solid rgba(0, 243, 255, 0.5);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .btn-neon:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.4), rgba(188, 19, 254, 0.4));
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-neon:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center p-3 sm:p-5 relative select-none">
+    <!-- Background Canvas -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Header HUD -->
+    <header class="w-full max-w-5xl glass-panel rounded-2xl p-3 sm:p-4 z-10 flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 font-bold font-orbitron text-xl shadow-[0_0_15px_rgba(0,243,255,0.3)]">
+                🧪
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black font-orbitron tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-indigo-400">
+                    COLOR BOTTLE LAB
+                </h1>
+                <p class="text-xs text-slate-400 font-medium">Developed by <span class="text-cyan-300 font-semibold">Young</span></p>
+            </div>
+        </div>
+
+        <!-- Stats Display -->
+        <div class="flex items-center gap-2 sm:gap-4 font-orbitron text-xs sm:text-sm">
+            <div class="bg-slate-900/60 border border-slate-700/50 rounded-xl px-3 py-1.5 flex flex-col items-center">
+                <span class="text-[10px] text-slate-400">STAGE</span>
+                <span id="stageNum" class="text-cyan-400 font-bold text-sm sm:text-base">1</span>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-700/50 rounded-xl px-3 py-1.5 flex flex-col items-center">
+                <span class="text-[10px] text-slate-400">SCORE</span>
+                <span id="currentScoreText" class="text-fuchsia-400 font-bold text-sm sm:text-base">0</span>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-700/50 rounded-xl px-3 py-1.5 flex flex-col items-center">
+                <span class="text-[10px] text-slate-400">BEST</span>
+                <span id="highScoreText" class="text-amber-400 font-bold text-sm sm:text-base">0</span>
+            </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex items-center gap-2">
+            <button id="btnAddItem" class="btn-neon px-3 py-1.5 rounded-xl font-orbitron text-xs flex items-center gap-1.5 font-semibold text-cyan-300">
+                <span>🧪 +1 병</span>
+                <span id="itemBadge" class="bg-cyan-500 text-black text-[10px] px-1.5 py-0.2 rounded-full font-bold">0</span>
+            </button>
+            <button id="btnRestart" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/50 text-slate-300 transition-colors" title="다시 시작">
+                🔄
+            </button>
+            <button id="btnSound" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-600/50 text-slate-300 transition-colors" title="소리 토글">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Laboratory Arena -->
+    <main class="w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-4 z-10 relative">
+        <!-- Pouring Stream Overlay -->
+        <div id="pourStreamVisual"></div>
+
+        <!-- Main Layout Container (Symmetrical Bottles around Central Flask) -->
+        <div class="w-full flex flex-col md:flex-row items-center justify-center gap-6 sm:gap-10">
+            <!-- Left Side Small Bottles -->
+            <div id="leftBottlesContainer" class="flex flex-wrap justify-center items-end gap-3 sm:gap-5 min-h-[180px]"></div>
+
+            <!-- Central Goal Flask Area -->
+            <div class="flex flex-col items-center my-2 sm:my-0">
+                <div class="mb-2 flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-400">목표 색상:</span>
+                    <span id="goalBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full text-black font-orbitron shadow-md">GOAL</span>
+                </div>
+
+                <!-- Central Slender Flask Container -->
+                <div class="center-flask-wrapper p-3 glass-panel rounded-3xl border border-cyan-500/30">
+                    <div class="center-flask-glass flex flex-col-reverse relative">
+                        <!-- 5 Internal Gauge Lines -->
+                        <div class="gauge-line" style="bottom: 16.66%;"></div>
+                        <div class="gauge-line" style="bottom: 33.33%;"></div>
+                        <div class="gauge-line" style="bottom: 50.00%;"></div>
+                        <div class="gauge-line" style="bottom: 66.66%;"></div>
+                        <div class="gauge-line" style="bottom: 83.33%;"></div>
+
+                        <!-- Central Liquid Container (Capacity 6) -->
+                        <div id="centerLiquidContainer" class="w-full h-full flex flex-col-reverse"></div>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-36 mt-3 flex flex-col items-center gap-1">
+                    <div class="w-full bg-slate-800/80 h-2.5 rounded-full overflow-hidden border border-slate-700">
+                        <div id="goalProgressBar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all duration-300" style="width: 33.33%;"></div>
+                    </div>
+                    <span id="goalProgressText" class="text-[10px] font-orbitron text-slate-400 font-medium">33% / 100% COMPLETE</span>
+                </div>
+            </div>
+
+            <!-- Right Side Small Bottles -->
+            <div id="rightBottlesContainer" class="flex flex-wrap justify-center items-end gap-3 sm:gap-5 min-h-[180px]"></div>
+        </div>
+    </main>
+
+    <!-- Footer Credits -->
+    <footer class="z-10 text-xs text-slate-500 font-medium my-1">
+        Color Bottle Lab &copy; Developed by <span class="text-slate-400 font-semibold">Young</span>. All rights reserved.
+    </footer>
+
+    <!-- Start Game Modal -->
+    <div id="startModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center border border-cyan-500/30 shadow-[0_0_50px_rgba(0,243,255,0.2)]">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-fuchsia-500/30 border border-cyan-400/50 flex items-center justify-center text-3xl mb-4 shadow-[0_0_20px_rgba(0,243,255,0.4)]">
+                🧪
+            </div>
+            <h2 class="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-indigo-400 mb-1">
+                COLOR BOTTLE LAB
+            </h2>
+            <p class="text-xs text-cyan-300 font-semibold mb-6">Developed by Young</p>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-left text-xs space-y-2.5 text-slate-300 mb-6 w-full">
+                <p class="font-bold text-cyan-400 mb-1 flex items-center gap-1.5">
+                    <span>🔬</span> 실험실 플레이 가이드:
+                </p>
+                <p class="flex items-start gap-2">
+                    <span class="text-cyan-400 font-bold">•</span>
+                    <span>상단 목표 색상의 액체를 추출하여 <b>정중앙 슬렌더 병(용량 6칸)</b>을 100% 채우면 클리어!</span>
+                </p>
+                <p class="flex items-start gap-2">
+                    <span class="text-cyan-400 font-bold">•</span>
+                    <span>같은 색상 4칸이 모인 작은 병은 <b>코르크 마개가 닫히며 높은 보너스 점수</b>를 얻습니다.</span>
+                </p>
+                <p class="flex items-start gap-2">
+                    <span class="text-cyan-400 font-bold">•</span>
+                    <span>단계별로 색상이 늘어나며, <b>3단계부터는 여유 빈 병 2개</b>가 기본 제공되어 더욱 원활하게 퍼즐을 풀 수 있습니다.</span>
+                </p>
+                <p class="flex items-start gap-2">
+                    <span class="text-cyan-400 font-bold">•</span>
+                    <span><b>5단계 이상</b>에서 완성 가능 작은 병의 <b>2/3 이상</b> 마개를 닫으면 🧪 +1 빈 병 아이템을 보상으로 얻습니다!</span>
+                </p>
+            </div>
+
+            <button id="btnStartGame" class="w-full btn-neon py-3.5 rounded-2xl font-orbitron font-bold text-cyan-300 text-sm tracking-wider shadow-[0_0_20px_rgba(0,243,255,0.3)]">
+                실험 시작하기 (START)
+            </button>
+        </div>
+    </div>
+
+    <!-- Stage Result Modal -->
+    <div id="resultModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center border border-fuchsia-500/30 shadow-[0_0_50px_rgba(255,0,127,0.2)]">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/30 border border-fuchsia-400/50 flex items-center justify-center text-3xl mb-4 shadow-[0_0_20px_rgba(255,0,127,0.4)]">
+                🎉
+            </div>
+            <h2 class="text-2xl font-black font-orbitron text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-400 to-cyan-400 mb-1">
+                STAGE CLEAR!
+            </h2>
+            <p class="text-xs text-slate-400 mb-6">성공적으로 목표 액체를 정제했습니다!</p>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs space-y-3 text-slate-300 mb-6 w-full">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <span>기본 성공 점수</span>
+                    <span id="resBaseScore" class="font-orbitron font-bold text-cyan-400">+300</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <span>마개 잠금 보너스 (<span id="resCorkCount">0</span>개)</span>
+                    <span id="resCorkScore" class="font-orbitron font-bold text-fuchsia-400">+0</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <span>보상 아이템 (2/3 달성)</span>
+                    <span id="resItemReward" class="font-orbitron font-bold text-emerald-400">없음</span>
+                </div>
+                <div class="flex justify-between items-center pt-1 font-bold text-sm text-amber-400">
+                    <span>이번 단계 획득 점수</span>
+                    <span id="resTotalScore" class="font-orbitron text-base">+300</span>
+                </div>
+            </div>
+
+            <button id="btnNextStage" class="w-full btn-neon py-3.5 rounded-2xl font-orbitron font-bold text-cyan-300 text-sm tracking-wider shadow-[0_0_20px_rgba(0,243,255,0.3)]">
+                다음 단계로 (NEXT STAGE)
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Web Audio API Synthesizer (No external sound files required)
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playSelect() {
+                if (!state.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.08);
+
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.08);
+            }
+
+            // Pouring Sound (Liquid Droplets Dropping Synth)
+            playPour() {
+                if (!state.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                for (let i = 0; i < 4; i++) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const startTime = now + (i * 0.08);
+
+                    osc.type = 'sine';
+                    const startFreq = 400 + Math.random() * 200;
+                    const endFreq = startFreq + 150 + Math.random() * 100;
+
+                    osc.frequency.setValueAtTime(startFreq, startTime);
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + 0.06);
+
+                    gain.gain.setValueAtTime(0.12, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.06);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.06);
+                }
+            }
+
+            // Cork Pop Sound (Pop/Thud frequency sweep)
+            playCorkPop() {
+                if (!state.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const now = this.ctx.currentTime;
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(700, now + 0.04);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
+
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + 0.12);
+            }
+
+            playWin() {
+                if (!state.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const startTime = this.ctx.currentTime + (idx * 0.1);
+
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, startTime);
+
+                    gain.gain.setValueAtTime(0.18, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start(startTime);
+                    osc.stop(startTime + 0.3);
+                });
+            }
+
+            playError() {
+                if (!state.soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(140, this.ctx.currentTime + 0.08);
+
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            }
+        }
+
+        const soundFX = new SoundFX();
+
+        // Colorblind Friendly Palette (High-Contrast, Distinguishable Colors)
+        const PALETTE = {
+            red: { name: 'RED', class: 'color-red', hex: '#ff0033' },
+            white: { name: 'WHITE', class: 'color-white', hex: '#ffffff' },
+            yellow: { name: 'YELLOW', class: 'color-yellow', hex: '#ffff00' },
+            green: { name: 'GREEN', class: 'color-green', hex: '#00ff44' },
+            cyan: { name: 'CYAN', class: 'color-cyan', hex: '#00f3ff' },
+            blue: { name: 'BLUE', class: 'color-blue', hex: '#0055ff' },
+            pink: { name: 'PINK', class: 'color-pink', hex: '#ff66cc' },
+            magenta: { name: 'MAGENTA', class: 'color-magenta', hex: '#ff00a0' }
+        };
+
+        const COLOR_KEYS = Object.keys(PALETTE);
+
+        // Global State
+        const state = {
+            stage: 1,
+            score: 0,
+            highScore: parseInt(localStorage.getItem('color_bottle_lab_high_score') || '0', 10),
+            items: 0, // Initial item count is set to 0
+            soundEnabled: true,
+            selectedBottleIndex: null,
+            isPouring: false,
+            bottles: [],
+            centerFlask: {
+                goalColorKey: 'cyan',
+                count: 2,
+                max: 6
+            },
+            corkedCountThisStage: 0,
+            totalCorkableCount: 1
+        };
+
+        /**
+         * Stage Generator: Guaranteed Solvable Puzzles
+         */
+        function generateStage(stageNum) {
+            state.corkedCountThisStage = 0;
+            state.selectedBottleIndex = null;
+            state.isPouring = false;
+
+            // Determine color palette size & bottle counts (Capped under 5 colors before Stage 5)
+            let numColors;
+            if (stageNum < 5) {
+                numColors = Math.min(stageNum + 1, 5); // Stage 1: 2, Stage 2: 3, Stage 3: 4, Stage 4: 5
+            } else {
+                numColors = Math.min(stageNum + 1, COLOR_KEYS.length); // Stage 5: 6, Stage 6: 7, Stage 7+: 8
+            }
+
+            // 3단계부터는 플레이 원활을 위해 여유 빈 병 2개 제공 (1, 2단계는 1개)
+            const numEmptyBottles = stageNum >= 3 ? 2 : 1;
+            let numBottles = numColors + numEmptyBottles;
+
+            // Pick goal color randomly from active colors
+            const activeColors = COLOR_KEYS.slice(0, numColors);
+            const goalColorKey = activeColors[Math.floor(Math.random() * activeColors.length)];
+
+            // Central bottle holds 6 capacity units (starts with 2 units filled, needs 4 more)
+            state.centerFlask = {
+                goalColorKey: goalColorKey,
+                count: 2,
+                max: 6
+            };
+
+            // Goal color needs 4 units for central flask + 4 units for small bottle corking = 8 total units
+            // Non-goal active colors each need 4 units
+            let colorPool = [];
+
+            activeColors.forEach(col => {
+                const unitCount = (col === goalColorKey) ? 8 : 4;
+                for (let i = 0; i < unitCount; i++) {
+                    colorPool.push(col);
+                }
+            });
+
+            state.totalCorkableCount = Math.max(1, numColors - 1);
+
+            // Shuffling loop: Retry shuffling if any bottle starts completely pre-sorted (4 of the exact same color)
+            // or if too many goal color units are exposed at the top of small bottles at start
+            let validBottlesFound = false;
+            let generatedBottles = [];
+            let attempts = 0;
+
+            while (!validBottlesFound && attempts < 500) {
+                attempts++;
+                let poolCopy = [...colorPool];
+
+                // Shuffle pool
+                for (let i = poolCopy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+                }
+
+                // Distribute color pool into small bottles (each capacity 4)
+                generatedBottles = [];
+                let bottleIndex = 0;
+
+                while (poolCopy.length > 0) {
+                    const layers = poolCopy.splice(0, 4);
+                    generatedBottles.push({
+                        id: bottleIndex++,
+                        layers: layers,
+                        capacity: 4,
+                        locked: false
+                    });
+                }
+
+                // Verify that NO bottle is pre-sorted with 4 identical color layers
+                const hasPreSortedBottle = generatedBottles.some(b => 
+                    b.layers.length === 4 && b.layers.every(col => col === b.layers[0])
+                );
+
+                // Count bottles with goal color accessible at the top layer
+                // (Roughly 1/3 of small bottles should have goal color at the top 
+                // so player can pour them into central flask to free up space)
+                let topGoalBottleCount = 0;
+                let exposedGoalUnits = 0;
+
+                generatedBottles.forEach(b => {
+                    if (b.layers.length > 0) {
+                        const topColor = b.layers[b.layers.length - 1];
+                        if (topColor === goalColorKey) {
+                            topGoalBottleCount++;
+                            for (let k = b.layers.length - 1; k >= 0; k--) {
+                                if (b.layers[k] === goalColorKey) {
+                                    exposedGoalUnits++;
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Target roughly 1/3 of small bottles to have goal color at top (minimum 1 bottle)
+                const targetTopBottles = Math.max(1, Math.round(generatedBottles.length / 3));
+
+                // Conditions:
+                // 1. No pre-sorted bottle (4 identical colors)
+                // 2. Goal color accessible at top in roughly 1/3 of bottles (at least 1 bottle)
+                // 3. Total exposed goal units capped at 3 so the entire goal isn't exposed at once
+                const isExecutableStart = topGoalBottleCount >= 1 && 
+                                           topGoalBottleCount <= Math.max(2, targetTopBottles + 1) && 
+                                           exposedGoalUnits <= 3;
+
+                if (!hasPreSortedBottle && (isExecutableStart || attempts > 300)) {
+                    validBottlesFound = true;
+                }
+            }
+
+            state.bottles = generatedBottles;
+
+            // Add 1 empty bottle
+            while (state.bottles.length < numBottles) {
+                state.bottles.push({
+                    id: state.bottles.length,
+                    layers: [],
+                    capacity: 4,
+                    locked: false
+                });
+            }
+
+            updateHUD();
+            renderAll();
+        }
+
+        function updateHUD() {
+            document.getElementById('stageNum').innerText = state.stage;
+            document.getElementById('currentScoreText').innerText = state.score;
+            document.getElementById('highScoreText').innerText = state.highScore;
+            document.getElementById('itemBadge').innerText = state.items;
+
+            const btnAddItem = document.getElementById('btnAddItem');
+            btnAddItem.disabled = state.items <= 0;
+        }
+
+        function renderCenterFlask() {
+            const goalObj = PALETTE[state.centerFlask.goalColorKey];
+            const goalBadge = document.getElementById('goalBadge');
+            goalBadge.innerText = goalObj.name;
+            goalBadge.className = `text-xs font-bold px-2.5 py-0.5 rounded-full text-black font-orbitron shadow-md ${goalObj.class}`;
+
+            const container = document.getElementById('centerLiquidContainer');
+            container.innerHTML = '';
+
+            // Render filled segments for slender goal bottle (6 max capacity)
+            const pct = (state.centerFlask.count / state.centerFlask.max) * 100;
+            const segmentHeightPct = (100 / state.centerFlask.max).toFixed(2);
+            for (let i = 0; i < state.centerFlask.count; i++) {
+                const seg = document.createElement('div');
+                seg.className = `liquid-segment ${goalObj.class}`;
+                seg.style.height = `${segmentHeightPct}%`;
+                container.appendChild(seg);
+            }
+
+            document.getElementById('goalProgressBar').style.width = `${pct}%`;
+            document.getElementById('goalProgressText').innerText = `${Math.round(pct)}% / 100% COMPLETE`;
+        }
+
+        function renderSmallBottles() {
+            const leftContainer = document.getElementById('leftBottlesContainer');
+            const rightContainer = document.getElementById('rightBottlesContainer');
+            leftContainer.innerHTML = '';
+            rightContainer.innerHTML = '';
+
+            const halfCount = Math.ceil(state.bottles.length / 2);
+
+            state.bottles.forEach((bottle, idx) => {
+                const isSelected = state.selectedBottleIndex === idx;
+
+                const wrapper = document.createElement('div');
+                wrapper.className = `bottle-wrapper ${isSelected ? 'selected' : ''}`;
+                wrapper.setAttribute('data-index', idx);
+
+                // Cork Cap element
+                const cork = document.createElement('div');
+                cork.className = `cork-cap ${bottle.locked ? 'locked' : ''}`;
+                wrapper.appendChild(cork);
+
+                // Bottle Neck element
+                const neck = document.createElement('div');
+                neck.className = 'bottle-neck';
+                wrapper.appendChild(neck);
+
+                // Glass Body element
+                const glass = document.createElement('div');
+                glass.className = 'bottle-glass';
+
+                // Liquid Layers
+                const liquidCont = document.createElement('div');
+                liquidCont.className = 'liquid-container';
+
+                bottle.layers.forEach(colorKey => {
+                    const seg = document.createElement('div');
+                    const colorObj = PALETTE[colorKey];
+                    seg.className = `liquid-segment ${colorObj.class}`;
+                    liquidCont.appendChild(seg);
+                });
+
+                glass.appendChild(liquidCont);
+                wrapper.appendChild(glass);
+
+                // Click / Touch listener
+                wrapper.addEventListener('click', () => handleBottleClick(idx));
+
+                // Flank bottles evenly: first half on left, second half on right
+                if (idx < halfCount) {
+                    leftContainer.appendChild(wrapper);
+                } else {
+                    rightContainer.appendChild(wrapper);
+                }
+            });
+        }
+
+        function renderAll() {
+            renderCenterFlask();
+            renderSmallBottles();
+        }
+
+        function handleBottleClick(index) {
+            if (state.isPouring) return;
+            soundFX.init();
+
+            const bottle = state.bottles[index];
+
+            // Ignore locked/corked bottles
+            if (bottle.locked) {
+                soundFX.playError();
+                return;
+            }
+
+            // Case 1: No bottle selected yet -> select this bottle if not empty
+            if (state.selectedBottleIndex === null) {
+                if (bottle.layers.length === 0) return; // Empty bottle cannot be source
+                state.selectedBottleIndex = index;
+                soundFX.playSelect();
+                renderSmallBottles();
+                return;
+            }
+
+            // Case 2: Clicked the same bottle -> Deselect
+            if (state.selectedBottleIndex === index) {
+                state.selectedBottleIndex = null;
+                soundFX.playSelect();
+                renderSmallBottles();
+                return;
+            }
+
+            // Case 3: Attempt pour from selectedBottle to target bottle `index`
+            const srcIdx = state.selectedBottleIndex;
+            const srcBottle = state.bottles[srcIdx];
+            const targetBottle = state.bottles[index];
+
+            if (canPour(srcBottle, targetBottle)) {
+                executePour(srcIdx, index);
+            } else {
+                // Invalid move
+                soundFX.playError();
+                state.selectedBottleIndex = index; // Select new bottle if it has liquid
+                if (targetBottle.layers.length === 0) state.selectedBottleIndex = null;
+                renderSmallBottles();
+            }
+        }
+
+        function canPour(srcBottle, targetBottle) {
+            if (srcBottle.layers.length === 0) return false;
+            if (targetBottle.layers.length >= targetBottle.capacity) return false;
+            if (targetBottle.layers.length === 0) return true;
+
+            const srcTopColor = srcBottle.layers[srcBottle.layers.length - 1];
+            const targetTopColor = targetBottle.layers[targetBottle.layers.length - 1];
+
+            return srcTopColor === targetTopColor;
+        }
+
+        function executePour(srcIdx, targetIdx) {
+            if (state.isPouring) return;
+            state.isPouring = true;
+
+            const srcEl = document.querySelector(`[data-index="${srcIdx}"]`);
+            const targetEl = document.querySelector(`[data-index="${targetIdx}"]`);
+
+            if (!srcEl || !targetEl) {
+                state.isPouring = false;
+                return;
+            }
+
+            const srcBottle = state.bottles[srcIdx];
+            const targetBottle = state.bottles[targetIdx];
+            if (!srcBottle || !targetBottle || !srcBottle.layers || srcBottle.layers.length === 0) {
+                state.isPouring = false;
+                return;
+            }
+
+            const srcTopColor = srcBottle.layers[srcBottle.layers.length - 1];
+            if (!srcTopColor || !PALETTE[srcTopColor]) {
+                state.isPouring = false;
+                return;
+            }
+
+            // Calculate precise coordinates from source to target bottle mouth
+            const srcRect = srcEl.getBoundingClientRect();
+            const targetRect = targetEl.getBoundingClientRect();
+
+            const dx = (targetRect.left + targetRect.width / 2) - (srcRect.left + srcRect.width / 2);
+            const dy = targetRect.top - srcRect.top;
+            const angle = dx >= 0 ? 70 : -70;
+            const offsetX = dx + (dx >= 0 ? -35 : 35);
+            const offsetY = dy - 40;
+
+            // Calculate quantity to transfer
+            let unitsToMove = 0;
+            for (let i = srcBottle.layers.length - 1; i >= 0; i--) {
+                if (srcBottle.layers[i] === srcTopColor) unitsToMove++;
+                else break;
+            }
+            const freeSpace = targetBottle.capacity - targetBottle.layers.length;
+            const actualMove = Math.min(unitsToMove, freeSpace);
+
+            // Phase 1: Animate lifted bottle travelling to target bottle and tilting
+            srcEl.style.transition = 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)';
+            srcEl.style.zIndex = '60';
+            srcEl.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${angle}deg)`;
+
+            // Phase 2: Show liquid stream and play pour sound
+            setTimeout(() => {
+                const pourStream = document.getElementById('pourStreamVisual');
+                if (pourStream) {
+                    const streamX = targetRect.left + targetRect.width / 2 - 4;
+                    const streamY = targetRect.top + 15;
+
+                    pourStream.style.left = `${streamX}px`;
+                    pourStream.style.top = `${streamY}px`;
+                    pourStream.style.height = `45px`;
+                    pourStream.style.setProperty('--stream-color', PALETTE[srcTopColor].hex);
+                    pourStream.style.opacity = '1';
+                }
+
+                soundFX.playPour();
+
+                // Transfer layers in game state
+                for (let i = 0; i < actualMove; i++) {
+                    targetBottle.layers.push(srcBottle.layers.pop());
+                }
+
+                // Phase 3: Hide stream, tilt back, and animate bottle moving back to original slot
+                setTimeout(() => {
+                    const pourStream = document.getElementById('pourStreamVisual');
+                    if (pourStream) pourStream.style.opacity = '0';
+                    srcEl.style.transform = 'translate(0, 0) rotate(0deg)';
+
+                    // Phase 4: Reset styles, update UI, and re-enable controls
+                    setTimeout(() => {
+                        srcEl.style.zIndex = '';
+                        srcEl.style.transition = '';
+                        state.selectedBottleIndex = null;
+                        renderAll();
+                        checkAndCorkBottle(targetIdx);
+                        state.isPouring = false;
+                    }, 350);
+                }, 400);
+            }, 350);
+        }
+
+        function executePourToCenter(srcIdx) {
+            if (state.isPouring) return;
+            state.isPouring = true;
+
+            const srcEl = document.querySelector(`[data-index="${srcIdx}"]`);
+            const centerFlaskGlass = document.querySelector('.center-flask-glass');
+
+            if (!srcEl || !centerFlaskGlass) {
+                state.isPouring = false;
+                return;
+            }
+
+            const srcBottle = state.bottles[srcIdx];
+            if (!srcBottle || !srcBottle.layers || srcBottle.layers.length === 0) {
+                state.isPouring = false;
+                return;
+            }
+
+            const srcTopColor = srcBottle.layers[srcBottle.layers.length - 1];
+            if (!srcTopColor || !PALETTE[srcTopColor]) {
+                state.isPouring = false;
+                return;
+            }
+
+            const srcRect = srcEl.getBoundingClientRect();
+            const targetRect = centerFlaskGlass.getBoundingClientRect();
+
+            const dx = (targetRect.left + targetRect.width / 2) - (srcRect.left + srcRect.width / 2);
+            const dy = targetRect.top - srcRect.top;
+            const angle = dx >= 0 ? 70 : -70;
+            const offsetX = dx + (dx >= 0 ? -40 : 40);
+            const offsetY = dy - 30;
+
+            // Phase 1: Animate lifted bottle travelling to central flask
+            srcEl.style.transition = 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1)';
+            srcEl.style.zIndex = '60';
+            srcEl.style.transform = `translate(${offsetX}px, ${offsetY}px) rotate(${angle}deg)`;
+
+            // Phase 2: Pour liquid into central flask mouth
+            setTimeout(() => {
+                const pourStream = document.getElementById('pourStreamVisual');
+                if (pourStream) {
+                    const streamX = targetRect.left + targetRect.width / 2 - 4;
+                    const streamY = targetRect.top + 10;
+
+                    pourStream.style.left = `${streamX}px`;
+                    pourStream.style.top = `${streamY}px`;
+                    pourStream.style.height = `50px`;
+                    pourStream.style.setProperty('--stream-color', PALETTE[srcTopColor].hex);
+                    pourStream.style.opacity = '1';
+                }
+
+                soundFX.playPour();
+
+                // Transfer goal layer to center flask
+                srcBottle.layers.pop();
+                state.centerFlask.count++;
+                state.score += 50;
+
+                // Phase 3: Hide stream and return bottle to original position
+                setTimeout(() => {
+                    const pourStream = document.getElementById('pourStreamVisual');
+                    if (pourStream) pourStream.style.opacity = '0';
+                    srcEl.style.transform = 'translate(0, 0) rotate(0deg)';
+
+                    // Phase 4: Reset UI & check stage completion
+                    setTimeout(() => {
+                        srcEl.style.zIndex = '';
+                        srcEl.style.transition = '';
+                        state.selectedBottleIndex = null;
+                        updateHUD();
+                        renderAll();
+
+                        // If center flask is completely filled (6/6), wait 800ms before showing stage clear modal
+                        if (state.centerFlask.count >= state.centerFlask.max) {
+                            setTimeout(() => {
+                                state.isPouring = false;
+                                handleStageClear();
+                            }, 800);
+                        } else {
+                            state.isPouring = false;
+                        }
+                    }, 350);
+                }, 400);
+            }, 350);
+        }
+
+        function checkAndCorkBottle(bottleIdx) {
+            const bottle = state.bottles[bottleIdx];
+            if (bottle && bottle.layers.length === 4) {
+                const firstColor = bottle.layers[0];
+                const allSame = bottle.layers.every(c => c === firstColor);
+
+                if (allSame && !bottle.locked) {
+                    bottle.locked = true;
+                    state.corkedCountThisStage++;
+                    state.score += 500; // Big bonus for completing a small bottle!
+
+                    soundFX.playCorkPop();
+                    updateHUD();
+                    renderSmallBottles();
+                }
+            }
+        }
+
+        function handleStageClear() {
+            soundFX.playWin();
+
+            const baseScore = 300;
+            const corkBonus = state.corkedCountThisStage * 500;
+            const stageTotal = baseScore + corkBonus;
+
+            state.score += baseScore;
+
+            // Update High Score
+            if (state.score > state.highScore) {
+                state.highScore = state.score;
+                localStorage.setItem('color_bottle_lab_high_score', state.highScore.toString());
+            }
+
+            // Item condition: Stage >= 5 and corked count >= 2/3 of corkable bottles
+            const corkThreshold = Math.ceil(state.totalCorkableCount * (2 / 3));
+            const earnedItem = state.stage >= 5 && state.corkedCountThisStage >= corkThreshold;
+
+            if (earnedItem) {
+                state.items++;
+            }
+
+            updateHUD();
+
+            // Update Result Modal Text
+            const resBaseScore = document.getElementById('resBaseScore');
+            const resCorkCount = document.getElementById('resCorkCount');
+            const resCorkScore = document.getElementById('resCorkScore');
+            const resItemReward = document.getElementById('resItemReward');
+            const resTotalScore = document.getElementById('resTotalScore');
+            const resultModal = document.getElementById('resultModal');
+
+            if (resBaseScore) resBaseScore.innerText = `+${baseScore}`;
+            if (resCorkCount) resCorkCount.innerText = state.corkedCountThisStage;
+            if (resCorkScore) resCorkScore.innerText = `+${corkBonus}`;
+            if (resItemReward) resItemReward.innerText = earnedItem ? '🧪 +1 빈 병' : '없음';
+            if (resTotalScore) resTotalScore.innerText = `+${stageTotal}`;
+
+            if (resultModal) resultModal.classList.remove('hidden');
+        }
+
+        function initEvents() {
+            // Center Flask Click Handler
+            const centerFlaskWrapper = document.querySelector('.center-flask-wrapper');
+            if (centerFlaskWrapper) {
+                centerFlaskWrapper.addEventListener('click', () => {
+                    if (state.isPouring || state.selectedBottleIndex === null) return;
+                    soundFX.init();
+
+                    const srcIdx = state.selectedBottleIndex;
+                    const srcBottle = state.bottles[srcIdx];
+                    if (!srcBottle || !srcBottle.layers || srcBottle.layers.length === 0) return;
+
+                    const topColor = srcBottle.layers[srcBottle.layers.length - 1];
+
+                    if (topColor === state.centerFlask.goalColorKey && state.centerFlask.count < state.centerFlask.max) {
+                        executePourToCenter(srcIdx);
+                    } else {
+                        soundFX.playError();
+                    }
+                });
+            }
+
+            // Extra Bottle Item Handler
+            const btnAddItem = document.getElementById('btnAddItem');
+            if (btnAddItem) {
+                btnAddItem.addEventListener('click', () => {
+                    if (state.items <= 0 || state.isPouring) return;
+                    soundFX.init();
+
+                    state.items--;
+                    state.bottles.push({
+                        id: state.bottles.length,
+                        layers: [],
+                        capacity: 4,
+                        locked: false
+                    });
+
+                    soundFX.playSelect();
+                    updateHUD();
+                    renderSmallBottles();
+                });
+            }
+
+            // Restart Stage Button
+            const btnRestart = document.getElementById('btnRestart');
+            if (btnRestart) {
+                btnRestart.addEventListener('click', () => {
+                    if (state.isPouring) return;
+                    soundFX.init();
+                    generateStage(state.stage);
+                });
+            }
+
+            // Next Stage Button
+            const btnNextStage = document.getElementById('btnNextStage');
+            if (btnNextStage) {
+                btnNextStage.addEventListener('click', () => {
+                    const resultModal = document.getElementById('resultModal');
+                    if (resultModal) resultModal.classList.add('hidden');
+                    state.stage++;
+                    generateStage(state.stage);
+                });
+            }
+
+            // Sound Toggle Button
+            const btnSound = document.getElementById('btnSound');
+            if (btnSound) {
+                btnSound.addEventListener('click', () => {
+                    state.soundEnabled = !state.soundEnabled;
+                    btnSound.innerText = state.soundEnabled ? '🔊' : '🔇';
+                });
+            }
+
+            // Start Game Button
+            const btnStartGame = document.getElementById('btnStartGame');
+            if (btnStartGame) {
+                btnStartGame.addEventListener('click', () => {
+                    soundFX.init();
+                    const startModal = document.getElementById('startModal');
+                    if (startModal) startModal.classList.add('hidden');
+                    generateStage(1);
+                });
+            }
+        }
+
+        /* Ambient Background Canvas Particles Animation */
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+
+        let particles = [];
+
+        function resizeCanvas() {
+            if (!canvas) return;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                if (!canvas) return;
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 50;
+                this.radius = Math.random() * 3 + 1;
+                this.speed = Math.random() * 1.2 + 0.3;
+                this.alpha = Math.random() * 0.5 + 0.2;
+                const colors = ['#00f3ff', '#ff007f', '#39ff14', '#bc13fe'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                if (!canvas) return;
+                this.y -= this.speed;
+                if (this.y < -10) this.reset();
+            }
+
+            draw() {
+                if (!ctx) return;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        if (canvas) {
+            for (let i = 0; i < 40; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateBg() {
+            if (ctx && canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+            }
+            requestAnimationFrame(animateBg);
+        }
+
+        window.onload = function() {
+            initEvents();
+            animateBg();
+            updateHUD();
+        };
+    </script>
+</body>
+</html>
