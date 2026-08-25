@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>물약 랩스 - Potion Labs</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'Outfit', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background: radial-gradient(circle at center, #1e1b4b 0%, #0f172a 100%);
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Card Effect */
+        .glass-panel {
+            background: rgba(30, 27, 75, 0.65);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.2s ease;
+        }
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        .glass-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Beaker Glass Effect & Lifting Selection */
+        .beaker-glass {
+            background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.15) 100%);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            border-top: none;
+            border-radius: 0 0 24px 24px;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2), inset 0 0 15px rgba(255,255,255,0.2);
+            position: relative;
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            z-index: 10;
+        }
+
+        .beaker-glass.selected {
+            transform: translateY(-28px) scale(1.08);
+            box-shadow: 0 10px 30px rgba(236, 72, 153, 0.8), inset 0 0 20px rgba(255,255,255,0.5);
+            border-color: #ec4899;
+            z-index: 50;
+        }
+
+        /* Master Beaker Styling */
+        .master-beaker {
+            border: 4px solid rgba(255, 255, 255, 0.7);
+            border-top: none;
+            border-radius: 0 0 36px 36px;
+            box-shadow: 0 0 35px rgba(99, 102, 241, 0.4), inset 0 0 25px rgba(255,255,255,0.3);
+        }
+
+        /* Liquid Layer Animations */
+        .liquid-layer {
+            transition: height 0.35s ease-in-out, background-color 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .liquid-surface {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            animation: wave 2s infinite ease-in-out;
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(1.8); }
+        }
+
+        /* Bubbles Effect */
+        .bubble {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            animation: rise 2.5s infinite ease-in;
+            bottom: -10px;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.3); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-120px) scale(1); opacity: 0; }
+        }
+
+        /* Cork Plug Animation */
+        .cork-stopper {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-30px);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 80%;
+            height: 22px;
+            background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+            border-radius: 4px 4px 8px 8px;
+            border: 2px solid #d97706;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+
+        .cork-stopper.sealed {
+            transform: translateX(-50%) translateY(-2px);
+            opacity: 1;
+        }
+
+        /* Pouring Stream Animation Canvas Overlay */
+        #pourCanvas {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9980;
+        }
+
+        /* Confetti particle style */
+        .confetti-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: confettiFall 3s ease-out forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Glow animation for win */
+        @keyframes auraGlow {
+            0%, 100% { filter: drop-shadow(0 0 15px rgba(99, 102, 241, 0.8)); }
+            50% { filter: drop-shadow(0 0 35px rgba(236, 72, 153, 1)); }
+        }
+        .magic-glow {
+            animation: auraGlow 2s infinite ease-in-out;
+        }
+
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center p-3 sm:p-6 relative select-none">
+
+    <canvas id="pourCanvas"></canvas>
+
+    <!-- Top Header Navigation & Status -->
+    <header class="w-full max-w-4xl flex items-center justify-between glass-panel p-3 sm:p-4 rounded-2xl mb-4 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-tr from-indigo-600 to-pink-500 flex items-center justify-center shadow-lg text-xl sm:text-2xl">
+                🧪
+            </div>
+            <div>
+                <h1 class="font-extrabold text-base sm:text-xl tracking-wide bg-gradient-to-r from-indigo-300 via-pink-300 to-white bg-clip-text text-transparent">
+                    물약 랩스
+                </h1>
+                <p class="text-xs text-indigo-200/70 hidden sm:block">Potion Labs Puzzle</p>
+            </div>
+        </div>
+
+        <!-- Stage & Score Stats -->
+        <div class="flex items-center gap-2 sm:gap-4 text-center">
+            <div class="bg-indigo-950/60 px-3 py-1.5 rounded-xl border border-indigo-500/30">
+                <span class="text-[10px] sm:text-xs text-indigo-300 block font-semibold">스테이지</span>
+                <span id="stageNum" class="text-base sm:text-lg font-black text-amber-400">1</span>
+            </div>
+            <div class="bg-indigo-950/60 px-3 py-1.5 rounded-xl border border-indigo-500/30">
+                <span class="text-[10px] sm:text-xs text-indigo-300 block font-semibold">현재 점수</span>
+                <span id="currentScore" class="text-base sm:text-lg font-black text-emerald-400">0</span>
+            </div>
+            <div class="bg-indigo-950/60 px-3 py-1.5 rounded-xl border border-indigo-500/30">
+                <span class="text-[10px] sm:text-xs text-indigo-300 block font-semibold">최고 기록</span>
+                <span id="highScore" class="text-base sm:text-lg font-black text-purple-300">0</span>
+            </div>
+        </div>
+
+        <!-- Utility Buttons -->
+        <div class="flex items-center gap-1 sm:gap-2">
+            <button id="soundBtn" class="glass-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-indigo-200" title="음향 토글">
+                <i class="fa-solid fa-volume-high text-sm sm:text-base"></i>
+            </button>
+            <button id="stageSelectBtn" class="glass-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-indigo-200" title="스테이지 목록">
+                <i class="fa-solid fa-list-ul text-sm sm:text-base"></i>
+            </button>
+        </div>
+    </header>
+
+    <main class="w-full max-w-6xl flex-1 flex flex-col justify-between items-center gap-3 sm:gap-4 z-10 my-2">
+        
+        <!-- Target Goal Banner -->
+        <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-3 border border-indigo-400/30 shadow-inner">
+            <i class="fa-solid fa-bullseye text-pink-400 text-sm"></i>
+            <span class="text-xs sm:text-sm font-bold text-indigo-100">
+                목표 색상: <span id="targetColorName" class="font-extrabold text-amber-300">빨강</span> (중앙 비이커를 가득 채우세요!)
+            </span>
+        </div>
+
+        <!-- Beakers Grid Container: Center long beaker with left & right side sub beakers -->
+        <div class="w-full flex-1 flex flex-row items-center justify-around gap-2 sm:gap-6 px-1 sm:px-4 min-h-0 relative z-10">
+            
+            <!-- Left Side Sub Beakers (Multi-row Grid Layout) -->
+            <div id="leftSubBeakers" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200" style="z-index: 10; overflow: visible;">
+                <!-- Injected via JavaScript -->
+            </div>
+
+            <!-- Central Target Master Beaker (Full Height Vertical Stretch) -->
+            <div id="masterContainer" class="flex flex-col items-center justify-center flex-shrink-0 my-1 relative transition-all duration-200" style="z-index: 5;">
+                <div class="relative flex flex-col items-center">
+                    <!-- Target Color Glow Ring -->
+                    <div id="masterGlow" class="absolute -inset-4 bg-indigo-500/20 rounded-full blur-xl pointer-events-none transition-all duration-500"></div>
+
+                    <!-- Beaker Top Rim -->
+                    <div id="masterRim" class="w-20 sm:w-28 md:w-32 h-5 border-2 border-white/60 bg-white/10 rounded-t-lg mx-auto border-b-0 backdrop-blur-sm relative z-10 flex items-center justify-center">
+                        <span class="text-[8px] sm:text-[10px] font-bold tracking-widest text-white/90 uppercase">MASTER</span>
+                    </div>
+
+                    <!-- Master Beaker Tube -->
+                    <div id="masterBeaker" class="beaker-glass master-beaker w-20 sm:w-28 md:w-32 h-[52vh] sm:h-[60vh] max-h-[520px] min-h-[300px] flex flex-col-reverse p-1 cursor-pointer overflow-hidden relative" data-beaker-id="master">
+                        <!-- Bubbles Layer -->
+                        <div class="bubble w-2 h-2 left-3"></div>
+                        <div class="bubble w-3 h-3 left-8 animation-delay-1000"></div>
+                        <div class="bubble w-1.5 h-1.5 right-4"></div>
+                        
+                        <!-- Liquids generated by JS -->
+                    </div>
+                </div>
+
+                <!-- Capacity Counter -->
+                <div class="mt-2 text-center">
+                    <span id="masterCapacityText" class="text-xs font-bold bg-indigo-900/80 px-2.5 py-1 rounded-full border border-indigo-400/40 text-indigo-200">
+                        0 / 6 칸
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right Side Sub Beakers (Multi-row Grid Layout) -->
+            <div id="rightSubBeakers" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200" style="z-index: 10; overflow: visible;">
+                <!-- Injected via JavaScript -->
+            </div>
+
+        </div>
+
+        <!-- Sealing Bonus Notice -->
+        <div id="bonusNotice" class="text-xs text-amber-300/90 font-medium flex items-center gap-1.5 opacity-80">
+            <i class="fa-solid fa-lock text-amber-400"></i>
+            <span>작은 비이커의 단일 색상을 채워 마개를 닫으면 +500점 보너스!</span>
+        </div>
+
+    </main>
+
+    <!-- Bottom Control Toolbar -->
+    <footer class="w-full max-w-xl glass-panel p-3 sm:p-4 rounded-2xl flex items-center justify-around gap-2 z-10 mt-2">
+        <button id="undoBtn" class="glass-btn flex-1 py-2.5 px-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1.5 text-xs font-bold text-indigo-100 disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-rotate-left text-base text-sky-400"></i>
+            <span>실행 취소</span>
+        </button>
+
+        <button id="resetBtn" class="glass-btn flex-1 py-2.5 px-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1.5 text-xs font-bold text-indigo-100">
+            <i class="fa-solid fa-arrows-rotate text-base text-emerald-400"></i>
+            <span>다시 시작</span>
+        </button>
+
+        <button id="hintBtn" class="glass-btn flex-1 py-2.5 px-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1.5 text-xs font-bold text-indigo-100">
+            <i class="fa-regular fa-lightbulb text-base text-amber-300"></i>
+            <span>힌트</span>
+        </button>
+
+        <button id="addTubeBtn" class="glass-btn flex-1 py-2.5 px-2 rounded-xl flex flex-col sm:flex-row items-center justify-center gap-1.5 text-xs font-bold text-indigo-100">
+            <i class="fa-solid fa-vial-circle-check text-base text-pink-400"></i>
+            <span>+ 비이커</span>
+        </button>
+    </footer>
+
+    <!-- Win Stage Clear Modal -->
+    <div id="winModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div class="glass-panel max-w-sm w-full p-6 sm:p-8 rounded-3xl text-center border-2 border-indigo-500/40 transform scale-90 transition-transform duration-300" id="winModalCard">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-tr from-amber-400 to-pink-500 flex items-center justify-center shadow-lg magic-glow text-4xl">
+                🏆
+            </div>
+            <h2 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-pink-300 to-indigo-200 mb-1">
+                STAGE CLEAR!
+            </h2>
+            <p class="text-xs text-indigo-200/80 mb-6">성공적으로 마법 물약을 완선했습니다!</p>
+
+            <div class="bg-indigo-950/80 rounded-2xl p-4 mb-6 text-left space-y-2 border border-indigo-500/30">
+                <div class="flex justify-between text-xs">
+                    <span class="text-indigo-300">기본 성공 점수:</span>
+                    <span class="font-bold text-white">+1,000 P</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-indigo-300">마개 봉인 보너스 (<span id="sealedCountText">0</span>개):</span>
+                    <span id="sealedBonusText" class="font-bold text-amber-300">+0 P</span>
+                </div>
+                <hr class="border-indigo-800 my-1">
+                <div class="flex justify-between text-sm font-bold">
+                    <span class="text-indigo-100">총 획득 점수:</span>
+                    <span id="totalEarnedScore" class="text-emerald-400 text-base">+1,000 P</span>
+                </div>
+            </div>
+
+            <button id="nextStageBtn" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 font-extrabold text-white rounded-2xl shadow-lg transform transition active:scale-95 text-base flex items-center justify-center gap-2">
+                <span>다음 스테이지 진행</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Stage List Selection Modal -->
+    <div id="stageModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+        <div class="glass-panel max-w-md w-full p-6 rounded-3xl border border-indigo-500/30 max-h-[80vh] flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-map text-indigo-400"></i>
+                    스테이지 선택
+                </h3>
+                <button id="closeStageModalBtn" class="text-indigo-300 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="stageGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-3 overflow-y-auto p-1 flex-1 custom-scrollbar">
+                <!-- Stage items inserted dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Message Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 glass-panel px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold text-amber-300 border border-amber-400/40 shadow-xl opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-info text-indigo-400"></i>
+        <span id="toastMsg">메시지</span>
+    </div>
+
+    <script>
+        // Color Palette Definitions with distinctive high contrast colors
+        const COLOR_PALETTE = [
+            { id: 'red', name: '빨강', hex: '#ef4444', glow: 'rgba(239, 68, 68, 0.6)' },
+            { id: 'blue', name: '파랑', hex: '#3b82f6', glow: 'rgba(59, 130, 246, 0.6)' },
+            { id: 'emerald', name: '초록', hex: '#10b981', glow: 'rgba(16, 185, 129, 0.6)' },
+            { id: 'yellow', name: '노랑', hex: '#f59e0b', glow: 'rgba(245, 158, 11, 0.6)' },
+            { id: 'purple', name: '보라', hex: '#a855f7', glow: 'rgba(168, 85, 247, 0.6)' },
+            { id: 'cyan', name: '청록', hex: '#06b6d4', glow: 'rgba(6, 182, 212, 0.6)' },
+            { id: 'pink', name: '분홍', hex: '#ec4899', glow: 'rgba(236, 72, 153, 0.6)' },
+            { id: 'orange', name: '주황', hex: '#f97316', glow: 'rgba(249, 115, 22, 0.6)' }
+        ];
+
+        // Capacity Constants
+        const SUB_BEAKER_CAPACITY = 4;
+        const MASTER_BEAKER_CAPACITY = 6;
+
+        // Game State Object
+        let gameState = {
+            currentStage: 1,
+            maxUnlockedStage: 1,
+            score: 0,
+            highScore: 0,
+            soundEnabled: true,
+            selectedBeakerId: null,
+            targetColor: null,
+            masterBeaker: [],
+            subBeakers: [],
+            history: [],
+            extraTubeAdded: false,
+            isAnimating: false
+        };
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        const soundFX = {
+            playPop() {
+                if (!gameState.soundEnabled) return;
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.08);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.08);
+                } catch (e) {}
+            },
+            playPour() {
+                if (!gameState.soundEnabled) return;
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(250, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(350, audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } catch (e) {}
+            },
+            playSeal() {
+                if (!gameState.soundEnabled) return;
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } catch (e) {}
+            },
+            playError() {
+                if (!gameState.soundEnabled) return;
+                try {
+                    initAudio();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(120, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } catch (e) {}
+            },
+            playVictory() {
+                if (!gameState.soundEnabled) return;
+                try {
+                    initAudio();
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + idx * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.1 + 0.3);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(audioCtx.currentTime + idx * 0.1);
+                        osc.stop(audioCtx.currentTime + idx * 0.1 + 0.3);
+                    });
+                } catch (e) {}
+            }
+        };
+
+        function loadSavedData() {
+            try {
+                const savedHighScore = localStorage.getItem('potionLabs_highScore');
+                const savedMaxStage = localStorage.getItem('potionLabs_maxStage');
+                if (savedHighScore) gameState.highScore = parseInt(savedHighScore, 10) || 0;
+                if (savedMaxStage) gameState.maxUnlockedStage = parseInt(savedMaxStage, 10) || 1;
+            } catch (e) {}
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('potionLabs_highScore', gameState.highScore);
+                localStorage.setItem('potionLabs_maxStage', gameState.maxUnlockedStage);
+            } catch (e) {}
+        }
+
+        function generateStage(stage) {
+            gameState.selectedBeakerId = null;
+            gameState.history = [];
+            gameState.extraTubeAdded = false;
+            gameState.isAnimating = false;
+
+            let baseBeakerCount = Math.min(4 + (stage - 1) * 2, 12);
+            
+            const extraEmptyCount = (stage > 10) ? 1 : 0;
+            const totalSubBeakers = baseBeakerCount + extraEmptyCount;
+
+            let numColors = Math.min(2 + Math.floor((stage - 1) / 2), COLOR_PALETTE.length);
+            const stageColors = COLOR_PALETTE.slice(0, numColors);
+            
+            gameState.targetColor = stageColors[0];
+            gameState.masterBeaker = [gameState.targetColor.id];
+
+            const neededTargetUnits = MASTER_BEAKER_CAPACITY - 1;
+            let colorPool = [];
+            
+            for (let i = 0; i < neededTargetUnits; i++) {
+                colorPool.push(gameState.targetColor.id);
+            }
+
+            const filledSubBeakersCount = baseBeakerCount - 1;
+            const totalSlotsToFill = (filledSubBeakersCount * SUB_BEAKER_CAPACITY) - colorPool.length;
+
+            let remainingColorIndex = 1;
+            for (let i = 0; i < totalSlotsToFill; i++) {
+                const col = stageColors[remainingColorIndex % stageColors.length];
+                colorPool.push(col.id);
+                if ((i + 1) % SUB_BEAKER_CAPACITY === 0) {
+                    remainingColorIndex = (remainingColorIndex % (stageColors.length - 1)) + 1;
+                }
+            }
+
+            let validLayout = false;
+            let attempts = 0;
+
+            while (!validLayout && attempts < 200) {
+                attempts++;
+
+                for (let i = colorPool.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = colorPool[i];
+                    colorPool[i] = colorPool[j];
+                    colorPool[j] = temp;
+                }
+
+                gameState.subBeakers = [];
+                for (let b = 0; b < totalSubBeakers; b++) {
+                    gameState.subBeakers.push([]);
+                }
+
+                let poolIdx = 0;
+                for (let b = 0; b < filledSubBeakersCount; b++) {
+                    for (let slot = 0; slot < SUB_BEAKER_CAPACITY; slot++) {
+                        if (poolIdx < colorPool.length) {
+                            gameState.subBeakers[b].push(colorPool[poolIdx]);
+                            poolIdx++;
+                        }
+                    }
+                }
+
+                const hasPreSealed = gameState.subBeakers.some(beaker => 
+                    beaker.length === SUB_BEAKER_CAPACITY && beaker.every(color => color === beaker[0])
+                );
+
+                if (!hasPreSealed) {
+                    validLayout = true;
+                }
+            }
+
+            if (stage > 10) {
+                showToast("🌟 레벨 10 달성 보너스! 기본 빈 비이커 +1개가 제공됩니다.");
+            }
+
+            renderGame();
+        }
+
+        function updateHeaderUI() {
+            document.getElementById('stageNum').textContent = gameState.currentStage;
+            document.getElementById('currentScore').textContent = gameState.score.toLocaleString();
+            document.getElementById('highScore').textContent = gameState.highScore.toLocaleString();
+            document.getElementById('targetColorName').textContent = gameState.targetColor ? gameState.targetColor.name : '';
+            document.getElementById('targetColorName').style.color = gameState.targetColor ? gameState.targetColor.hex : '#ffffff';
+        }
+
+        function getColorObj(colorId) {
+            for (let i = 0; i < COLOR_PALETTE.length; i++) {
+                if (COLOR_PALETTE[i].id === colorId) return COLOR_PALETTE[i];
+            }
+            return COLOR_PALETTE[0];
+        }
+
+        function isBeakerSealed(beakerArray) {
+            if (beakerArray.length !== SUB_BEAKER_CAPACITY) return false;
+            const firstColor = beakerArray[0];
+            return beakerArray.every(c => c === firstColor);
+        }
+
+        function renderGame() {
+            updateHeaderUI();
+
+            const leftContainer = document.getElementById('leftSubBeakers');
+            const rightContainer = document.getElementById('rightSubBeakers');
+            const masterContainer = document.getElementById('masterContainer');
+            const masterEl = document.getElementById('masterBeaker');
+
+            // Adjust beaker sizes and grid layouts dynamically for Stage 8+
+            const isStage8Plus = gameState.currentStage >= 8;
+            const masterRimEl = document.getElementById('masterRim');
+
+            if (isStage8Plus) {
+                if (masterEl) masterEl.className = "beaker-glass master-beaker w-14 sm:w-20 md:w-24 h-[52vh] sm:h-[60vh] max-h-[520px] min-h-[300px] flex flex-col-reverse p-1 cursor-pointer overflow-hidden relative";
+                if (masterRimEl) masterRimEl.className = "w-14 sm:w-20 md:w-24 h-5 border-2 border-white/60 bg-white/10 rounded-t-lg mx-auto border-b-0 backdrop-blur-sm relative z-10 flex items-center justify-center";
+                
+                if (leftContainer) leftContainer.className = "grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 gap-1.5 sm:gap-2 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200";
+                if (rightContainer) rightContainer.className = "grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 gap-1.5 sm:gap-2 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200";
+            } else {
+                if (masterEl) masterEl.className = "beaker-glass master-beaker w-20 sm:w-28 md:w-32 h-[52vh] sm:h-[60vh] max-h-[520px] min-h-[300px] flex flex-col-reverse p-1 cursor-pointer overflow-hidden relative";
+                if (masterRimEl) masterRimEl.className = "w-20 sm:w-28 md:w-32 h-5 border-2 border-white/60 bg-white/10 rounded-t-lg mx-auto border-b-0 backdrop-blur-sm relative z-10 flex items-center justify-center";
+                
+                if (leftContainer) leftContainer.className = "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200";
+                if (rightContainer) rightContainer.className = "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2 sm:gap-4 justify-items-center items-center w-5/12 sm:w-2/5 pt-8 pb-2 px-1 relative transition-all duration-200";
+            }
+
+            if (leftContainer) leftContainer.style.zIndex = '10';
+            if (rightContainer) rightContainer.style.zIndex = '10';
+            if (masterContainer) masterContainer.style.zIndex = '5';
+
+            if (typeof gameState.selectedBeakerId === 'number') {
+                const selectedIdx = gameState.selectedBeakerId;
+                const half = Math.ceil(gameState.subBeakers.length / 2);
+                if (selectedIdx < half && leftContainer) {
+                    leftContainer.style.zIndex = '900';
+                } else if (rightContainer) {
+                    rightContainer.style.zIndex = '900';
+                }
+            } else if (gameState.selectedBeakerId === 'master' && masterContainer) {
+                masterContainer.style.zIndex = '900';
+            }
+
+            if (masterEl) {
+                masterEl.innerHTML = `
+                    <div class="bubble w-2 h-2 left-3"></div>
+                    <div class="bubble w-3 h-3 left-8 animation-delay-1000"></div>
+                    <div class="bubble w-1.5 h-1.5 right-4"></div>
+                `;
+
+                if (gameState.selectedBeakerId === 'master') {
+                    masterEl.classList.add('selected');
+                } else {
+                    masterEl.classList.remove('selected');
+                }
+
+                const masterHeightUnit = 100 / MASTER_BEAKER_CAPACITY;
+                gameState.masterBeaker.forEach(colorId => {
+                    const colorObj = getColorObj(colorId);
+                    const layer = document.createElement('div');
+                    layer.className = 'liquid-layer w-full rounded-b-md';
+                    layer.style.height = `${masterHeightUnit}%`;
+                    layer.style.backgroundColor = colorObj.hex;
+                    layer.innerHTML = '<div class="liquid-surface"></div>';
+                    masterEl.appendChild(layer);
+                });
+            }
+
+            const glowEl = document.getElementById('masterGlow');
+            if (glowEl && gameState.targetColor) {
+                glowEl.style.backgroundColor = gameState.targetColor.hex;
+            }
+
+            const capacityTextEl = document.getElementById('masterCapacityText');
+            if (capacityTextEl) {
+                capacityTextEl.textContent = `${gameState.masterBeaker.length} / ${MASTER_BEAKER_CAPACITY} 칸`;
+            }
+
+            leftContainer.innerHTML = '';
+            rightContainer.innerHTML = '';
+
+            const half = Math.ceil(gameState.subBeakers.length / 2);
+
+            gameState.subBeakers.forEach((beaker, index) => {
+                const beakerCard = createSubBeakerDOM(beaker, index);
+                if (index < half) {
+                    leftContainer.appendChild(beakerCard);
+                } else {
+                    rightContainer.appendChild(beakerCard);
+                }
+            });
+
+            document.getElementById('undoBtn').disabled = gameState.history.length === 0;
+            document.getElementById('addTubeBtn').disabled = gameState.extraTubeAdded;
+        }
+
+        function createSubBeakerDOM(beakerArray, index) {
+            const wrapper = document.createElement('div');
+            const isSelected = gameState.selectedBeakerId === index;
+            wrapper.className = `flex flex-col items-center relative transition-all ${isSelected ? 'z-[999]' : 'z-10'}`;
+
+            const cork = document.createElement('div');
+            cork.className = 'cork-stopper';
+            if (isBeakerSealed(beakerArray)) {
+                cork.classList.add('sealed');
+            }
+            wrapper.appendChild(cork);
+
+            const isStage8Plus = gameState.currentStage >= 8;
+            const beakerDimensionClass = isStage8Plus 
+                ? 'w-10 sm:w-14 md:w-16 h-28 sm:h-36 md:h-40' 
+                : 'w-14 sm:w-18 md:w-20 h-32 sm:h-40 md:h-44';
+
+            const beakerEl = document.createElement('div');
+            beakerEl.className = `beaker-glass ${beakerDimensionClass} flex flex-col-reverse p-1 cursor-pointer overflow-hidden relative`;
+            beakerEl.dataset.beakerId = index;
+
+            if (isSelected) {
+                beakerEl.classList.add('selected');
+            }
+
+            const unitHeight = 100 / SUB_BEAKER_CAPACITY;
+            beakerArray.forEach(colorId => {
+                const colorObj = getColorObj(colorId);
+                const layer = document.createElement('div');
+                layer.className = 'liquid-layer w-full rounded-b-sm';
+                layer.style.height = `${unitHeight}%`;
+                layer.style.backgroundColor = colorObj.hex;
+                layer.innerHTML = '<div class="liquid-surface"></div>';
+                beakerEl.appendChild(layer);
+            });
+
+            beakerEl.addEventListener('click', () => handleBeakerClick(index));
+
+            wrapper.appendChild(beakerEl);
+            return wrapper;
+        }
+
+        document.getElementById('masterBeaker').addEventListener('click', () => {
+            handleBeakerClick('master');
+        });
+
+        function getBeakerElement(id) {
+            if (id === 'master') return document.getElementById('masterBeaker');
+            return document.querySelector(`[data-beaker-id="${id}"]`);
+        }
+
+        function getBeakerById(id) {
+            if (id === 'master') return gameState.masterBeaker;
+            return gameState.subBeakers[id];
+        }
+
+        function handleBeakerClick(beakerId) {
+            if (gameState.isAnimating) return;
+
+            soundFX.playPop();
+
+            if (gameState.selectedBeakerId === beakerId) {
+                gameState.selectedBeakerId = null;
+                renderGame();
+                return;
+            }
+
+            if (gameState.selectedBeakerId === null) {
+                if (beakerId === 'master') {
+                    showToast('중앙 비이커의 물약은 다른 비이커로 옮길 수 없습니다.');
+                    soundFX.playError();
+                    return;
+                }
+                const sourceBeaker = getBeakerById(beakerId);
+                if (sourceBeaker.length === 0) {
+                    showToast('빈 비이커는 선택할 수 없습니다.');
+                    soundFX.playError();
+                    return;
+                }
+
+                if (beakerId !== 'master' && isBeakerSealed(sourceBeaker)) {
+                    showToast('마개가 닫힌 완성된 비이커입니다.');
+                    soundFX.playError();
+                    return;
+                }
+
+                gameState.selectedBeakerId = beakerId;
+                renderGame();
+                return;
+            }
+
+            const fromId = gameState.selectedBeakerId;
+            const toId = beakerId;
+
+            attemptPour(fromId, toId);
+        }
+
+        function attemptPour(fromId, toId) {
+            if (fromId === 'master') {
+                showToast('중앙 비이커의 물약은 다른 비이커로 옮길 수 없습니다.');
+                soundFX.playError();
+                gameState.selectedBeakerId = null;
+                renderGame();
+                return;
+            }
+            const source = getBeakerById(fromId);
+            const target = getBeakerById(toId);
+
+            if (source.length === 0) {
+                gameState.selectedBeakerId = null;
+                renderGame();
+                return;
+            }
+
+            const topColor = source[source.length - 1];
+
+            if (toId === 'master') {
+                if (topColor !== gameState.targetColor.id) {
+                    showToast(`중앙 비이커에는 [${gameState.targetColor.name}] 물약만 부을 수 있습니다!`);
+                    soundFX.playError();
+                    gameState.selectedBeakerId = null;
+                    renderGame();
+                    return;
+                }
+                if (target.length >= MASTER_BEAKER_CAPACITY) {
+                    showToast('중앙 비이커가 이미 가득 찼습니다.');
+                    soundFX.playError();
+                    gameState.selectedBeakerId = null;
+                    renderGame();
+                    return;
+                }
+            } else {
+                if (target.length >= SUB_BEAKER_CAPACITY) {
+                    showToast('비이커가 가득 찼습니다!');
+                    soundFX.playError();
+                    gameState.selectedBeakerId = null;
+                    renderGame();
+                    return;
+                }
+                if (target.length > 0 && target[target.length - 1] !== topColor) {
+                    showToast('다른 색상의 물약 위에는 부을 수 없습니다.');
+                    soundFX.playError();
+                    gameState.selectedBeakerId = null;
+                    renderGame();
+                    return;
+                }
+            }
+
+            saveHistorySnapshot();
+
+            let countToMove = 0;
+            for (let i = source.length - 1; i >= 0; i--) {
+                if (source[i] === topColor) countToMove++;
+                else break;
+            }
+
+            const maxCapacity = (toId === 'master') ? MASTER_BEAKER_CAPACITY : SUB_BEAKER_CAPACITY;
+            const availableSpace = maxCapacity - target.length;
+            const actualMoveCount = Math.min(countToMove, availableSpace);
+
+            animatePourEffect(fromId, toId, getColorObj(topColor).hex, () => {
+                for (let i = 0; i < actualMoveCount; i++) {
+                    target.push(source.pop());
+                }
+
+                gameState.selectedBeakerId = null;
+                renderGame();
+
+                setTimeout(() => {
+                    if (toId !== 'master' && isBeakerSealed(target)) {
+                        soundFX.playSeal();
+                        showToast('🎉 비이커 단일 색상 완성! 마개가 닫혔습니다 (+500P)');
+                    }
+
+                    checkWinCondition();
+                }, 100);
+            });
+        }
+
+        function animatePourEffect(fromId, toId, colorHex, onComplete) {
+            gameState.isAnimating = true;
+
+            const srcEl = getBeakerElement(fromId);
+            const tgtEl = getBeakerElement(toId);
+
+            if (!srcEl || !tgtEl) {
+                gameState.isAnimating = false;
+                onComplete();
+                return;
+            }
+
+            const srcWrapper = srcEl.parentElement;
+            const srcContainer = srcWrapper ? srcWrapper.parentElement : null;
+
+            if (srcWrapper) srcWrapper.style.zIndex = '9999';
+            if (srcContainer) {
+                srcContainer.style.zIndex = '9999';
+                srcContainer.style.overflow = 'visible';
+            }
+
+            const srcRect = srcEl.getBoundingClientRect();
+            const tgtRect = tgtEl.getBoundingClientRect();
+
+            const srcCenterX = srcRect.left + srcRect.width / 2;
+            const srcCenterY = srcRect.top;
+
+            const tgtCenterX = tgtRect.left + tgtRect.width / 2;
+            const tgtCenterY = tgtRect.top;
+
+            const isLeftToRight = srcCenterX < tgtCenterX;
+            const tiltAngle = isLeftToRight ? 65 : -65;
+
+            const pourOffsetX = tgtCenterX - srcCenterX + (isLeftToRight ? -25 : 25);
+            const pourOffsetY = tgtCenterY - srcCenterY - 55;
+
+            srcEl.style.transition = 'transform 0.4s cubic-bezier(0.25, 1, 0.5, 1)';
+            srcEl.style.zIndex = '9999';
+            srcEl.style.transform = `translate(${pourOffsetX}px, ${pourOffsetY}px) rotate(${tiltAngle}deg)`;
+
+            soundFX.playPour();
+
+            const canvas = document.getElementById('pourCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let startTime = performance.now();
+
+            function drawStream(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (elapsed > 150 && elapsed < 650) {
+                    const startX = isLeftToRight ? (tgtCenterX - 15) : (tgtCenterX + 15);
+                    const startY = tgtCenterY - 15;
+                    const endX = tgtCenterX;
+                    const endY = tgtRect.top + 40;
+
+                    ctx.beginPath();
+                    ctx.moveTo(startX, startY);
+                    ctx.quadraticCurveTo((startX + endX) / 2 + (isLeftToRight ? 10 : -10), (startY + endY) / 2, endX, endY);
+                    ctx.strokeStyle = colorHex;
+                    ctx.lineWidth = 7;
+                    ctx.lineCap = 'round';
+                    ctx.shadowColor = colorHex;
+                    ctx.shadowBlur = 8;
+                    ctx.stroke();
+
+                    for (let p = 0; p < 3; p++) {
+                        ctx.beginPath();
+                        ctx.arc(endX + (Math.random() * 16 - 8), endY + (Math.random() * 10 - 5), Math.random() * 3 + 1, 0, Math.PI * 2);
+                        ctx.fillStyle = colorHex;
+                        ctx.fill();
+                    }
+                }
+
+                if (elapsed < 700) {
+                    requestAnimationFrame(drawStream);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            requestAnimationFrame(drawStream);
+
+            setTimeout(() => {
+                srcEl.style.transform = 'translate(0px, 0px) rotate(0deg)';
+
+                setTimeout(() => {
+                    srcEl.style.transition = '';
+                    srcEl.style.zIndex = '';
+                    if (srcWrapper) srcWrapper.style.zIndex = '';
+                    gameState.isAnimating = false;
+                    onComplete();
+                }, 350);
+            }, 650);
+        }
+
+        function saveHistorySnapshot() {
+            const snapshot = {
+                master: [...gameState.masterBeaker],
+                sub: gameState.subBeakers.map(b => [...b])
+            };
+            gameState.history.push(snapshot);
+            if (gameState.history.length > 10) gameState.history.shift();
+        }
+
+        function undoMove() {
+            if (gameState.history.length === 0 || gameState.isAnimating) return;
+            const lastState = gameState.history.pop();
+            gameState.masterBeaker = lastState.master;
+            gameState.subBeakers = lastState.sub;
+            gameState.selectedBeakerId = null;
+            soundFX.playPop();
+            renderGame();
+            showToast('한 단계 되돌렸습니다.');
+        }
+
+        function checkWinCondition() {
+            if (gameState.masterBeaker.length === MASTER_BEAKER_CAPACITY) {
+                soundFX.playVictory();
+
+                let sealedCount = 0;
+                gameState.subBeakers.forEach(b => {
+                    if (isBeakerSealed(b)) sealedCount++;
+                });
+
+                const baseScore = 1000;
+                const bonusScore = sealedCount * 500;
+                const totalStageScore = baseScore + bonusScore;
+
+                gameState.score += totalStageScore;
+                if (gameState.score > gameState.highScore) {
+                    gameState.highScore = gameState.score;
+                }
+
+                if (gameState.currentStage === gameState.maxUnlockedStage) {
+                    gameState.maxUnlockedStage++;
+                }
+
+                saveData();
+                triggerConfetti();
+
+                document.getElementById('sealedCountText').textContent = sealedCount;
+                document.getElementById('sealedBonusText').textContent = `+${bonusScore.toLocaleString()} P`;
+                document.getElementById('totalEarnedScore').textContent = `+${totalStageScore.toLocaleString()} P`;
+
+                const modal = document.getElementById('winModal');
+                const card = document.getElementById('winModalCard');
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                card.classList.remove('scale-90');
+                card.classList.add('scale-100');
+            }
+        }
+
+        function resetStage() {
+            soundFX.playPop();
+            generateStage(gameState.currentStage);
+            showToast('스테이지를 재시작했습니다.');
+        }
+
+        function addExtraTube() {
+            if (gameState.extraTubeAdded || gameState.isAnimating) return;
+            soundFX.playPop();
+            gameState.subBeakers.push([]);
+            gameState.extraTubeAdded = true;
+            renderGame();
+            showToast('🧪 새로운 빈 비이커가 추가되었습니다!');
+        }
+
+        function giveHint() {
+            soundFX.playPop();
+            
+            for (let i = 0; i < gameState.subBeakers.length; i++) {
+                const src = gameState.subBeakers[i];
+                if (src.length === 0 || isBeakerSealed(src)) continue;
+
+                const topColor = src[src.length - 1];
+
+                if (topColor === gameState.targetColor.id && gameState.masterBeaker.length < MASTER_BEAKER_CAPACITY) {
+                    showToast(`💡 힌트: ${i + 1}번 비이커의 물약을 중앙 비이커에 부어보세요!`);
+                    return;
+                }
+
+                for (let j = 0; j < gameState.subBeakers.length; j++) {
+                    if (i === j) continue;
+                    const dest = gameState.subBeakers[j];
+                    if (dest.length < SUB_BEAKER_CAPACITY && (dest.length === 0 || dest[dest.length - 1] === topColor)) {
+                        showToast(`💡 힌트: ${i + 1}번 비이커 물약을 ${j + 1}번 비이커로 옮겨보세요!`);
+                        return;
+                    }
+                }
+            }
+
+            showToast('현재 상태에서는 가능한 힌트가 없습니다. "+비이커"를 이용해보세요.');
+        }
+
+        function openStageModal() {
+            soundFX.playPop();
+            const grid = document.getElementById('stageGrid');
+            grid.innerHTML = '';
+
+            const maxStagesToShow = Math.max(gameState.maxUnlockedStage, 15);
+            for (let i = 1; i <= maxStagesToShow; i++) {
+                const isUnlocked = i <= gameState.maxUnlockedStage;
+                const isCurrent = i === gameState.currentStage;
+
+                const btn = document.createElement('button');
+                let btnStyle = 'p-3 rounded-2xl flex flex-col items-center justify-center gap-1 border font-bold transition-all ';
+                if (isCurrent) {
+                    btnStyle += 'bg-amber-500/20 border-amber-400 text-amber-300';
+                } else if (isUnlocked) {
+                    btnStyle += 'glass-btn border-indigo-500/30 text-white hover:border-indigo-400';
+                } else {
+                    btnStyle += 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed';
+                }
+                btn.className = btnStyle;
+
+                const iconClass = isUnlocked ? (isCurrent ? 'fa-play' : 'fa-check') : 'fa-lock';
+                btn.innerHTML = `<span class="text-xs">${i}</span><i class="fa-solid ${iconClass} text-xs"></i>`;
+
+                if (isUnlocked) {
+                    btn.addEventListener('click', () => {
+                        gameState.currentStage = i;
+                        closeStageModal();
+                        generateStage(i);
+                    });
+                }
+
+                grid.appendChild(btn);
+            }
+
+            const modal = document.getElementById('stageModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closeStageModal() {
+            const modal = document.getElementById('stageModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        function triggerConfetti() {
+            const colors = ['#f43f5e', '#a855f7', '#3b82f6', '#10b981', '#f59e0b'];
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'confetti-particle';
+                particle.style.left = `${Math.random() * 100}vw`;
+                particle.style.top = '-20px';
+                particle.style.width = `${Math.random() * 8 + 6}px`;
+                particle.style.height = `${Math.random() * 10 + 8}px`;
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.borderRadius = '2px';
+                particle.style.animationDuration = `${Math.random() * 2 + 1.8}s`;
+                document.body.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 3000);
+            }
+        }
+
+        document.getElementById('undoBtn').addEventListener('click', undoMove);
+        document.getElementById('resetBtn').addEventListener('click', resetStage);
+        document.getElementById('addTubeBtn').addEventListener('click', addExtraTube);
+        document.getElementById('hintBtn').addEventListener('click', giveHint);
+        document.getElementById('stageSelectBtn').addEventListener('click', openStageModal);
+        document.getElementById('closeStageModalBtn').addEventListener('click', closeStageModal);
+
+        document.getElementById('soundBtn').addEventListener('click', () => {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const icon = document.getElementById('soundBtn').querySelector('i');
+            if (gameState.soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-sm sm:text-base';
+                showToast('음향 효과 켜짐');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-sm sm:text-base';
+                showToast('음향 효과 끔');
+            }
+        });
+
+        document.getElementById('nextStageBtn').addEventListener('click', () => {
+            const modal = document.getElementById('winModal');
+            const card = document.getElementById('winModalCard');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.add('scale-90');
+
+            gameState.currentStage++;
+            generateStage(gameState.currentStage);
+        });
+
+        window.addEventListener('load', () => {
+            loadSavedData();
+            generateStage(gameState.currentStage);
+        });
+    </script>
+</body>
+</html>
